@@ -1,0 +1,66 @@
+name: CI
+
+# Runs on every push and pull request. No AWS credentials are needed:
+# these jobs only check formatting, validity, security posture and tests.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    name: Terraform fmt + validate
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        stack: [01-organization, 02-log-archive, 03-workload]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: terraform fmt
+        run: terraform fmt -check -recursive terraform
+
+      - name: terraform init (no backend)
+        run: terraform -chdir=terraform/${{ matrix.stack }} init -backend=false -input=false
+
+      - name: terraform validate
+        run: terraform -chdir=terraform/${{ matrix.stack }} validate
+
+  checkov:
+    name: Checkov IaC security scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Checkov
+        run: pip install checkov
+
+      - name: Scan Terraform (fails the build on any unaccepted finding)
+        run: checkov -d terraform --config-file .checkov.yaml
+
+  python:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: pytest
+        run: pytest -v

@@ -1,0 +1,25 @@
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+terraform.tfvars
+**/build/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Synthetic data stays local (it LOOKS like PHI - never commit it)
+data/patients/
+
+# Secrets / editor
+.env
+*.pem
+.vscode/settings.json
+.DS_Store
+Thumbs.db

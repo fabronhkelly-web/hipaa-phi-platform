@@ -1,0 +1,5 @@
+# Copy to terraform.tfvars. Get the ID from: terraform -chdir=terraform/01-organization output -raw workload_account_id
+aws_profile         = "mgmt"
+region              = "us-east-1"
+workload_account_id = "222222222222"
+alert_email         = "you@example.com"

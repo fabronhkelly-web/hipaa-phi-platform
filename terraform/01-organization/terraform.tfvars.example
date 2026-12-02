@@ -1,0 +1,7 @@
+# Copy this file to terraform.tfvars and fill in your values.
+# terraform.tfvars is git-ignored so your emails never reach GitHub.
+
+aws_profile       = "mgmt"
+region            = "us-east-1"
+log_archive_email = "yourname+phi-logs@gmail.com"
+workload_email    = "yourname+phi-workload@gmail.com"

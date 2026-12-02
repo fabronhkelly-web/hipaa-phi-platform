@@ -1,0 +1,35 @@
+###############################################################################
+# Part 9 remediation - copy this file to ../hardening.tf AFTER you record the
+# "before" HIPAA conformance pack score, then apply.
+#
+# Fixes three common HIPAA conformance pack failures in a new account:
+#   iam-password-policy            -> account password policy
+#   ec2-ebs-encryption-by-default  -> EBS volumes encrypted by default
+#   vpc-default-security-group-closed -> default security group has no rules
+###############################################################################
+
+resource "aws_iam_account_password_policy" "strict" {
+  minimum_password_length        = 14
+  require_lowercase_characters   = true
+  require_uppercase_characters   = true
+  require_numbers                = true
+  require_symbols                = true
+  allow_users_to_change_password = true
+  max_password_age               = 90
+  password_reuse_prevention      = 24
+}
+
+resource "aws_ebs_encryption_by_default" "on" {
+  enabled = true
+}
+
+# Every new account has a default VPC whose default security group allows
+# all traffic between its members. Managing it with no rules closes it.
+data "aws_vpc" "default" {
+  default = true
+}
+
+resource "aws_default_security_group" "closed" {
+  vpc_id = data.aws_vpc.default.id
+  # No ingress or egress blocks = all rules removed.
+}

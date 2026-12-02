@@ -1,0 +1,5 @@
+# Force Unix line endings so Terraform, Python and bash behave the same on Windows
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.zip binary

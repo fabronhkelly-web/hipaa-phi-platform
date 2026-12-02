@@ -1,0 +1,7 @@
+# Checkov config used locally and in CI
+framework:
+  - terraform
+compact: true
+quiet: true
+skip-path:
+  - terraform/03-workload/build

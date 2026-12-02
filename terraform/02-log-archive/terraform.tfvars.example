@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars. Get the ID from: terraform -chdir=terraform/01-organization output -raw log_archive_account_id
+aws_profile            = "mgmt"
+region                 = "us-east-1"
+log_archive_account_id = "111111111111"
