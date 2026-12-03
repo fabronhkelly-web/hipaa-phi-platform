@@ -119,10 +119,15 @@ data "aws_iam_policy_document" "sfn" {
   }
 }
 
-resource "aws_iam_role_policy" "sfn" {
-  name   = "ir-state-machine"
-  role   = aws_iam_role.sfn.id
+# Customer-managed (not inline) so Config iam-no-inline-policy-check passes.
+resource "aws_iam_policy" "sfn" {
+  name   = "${local.name}-ir-state-machine"
   policy = data.aws_iam_policy_document.sfn.json
+}
+
+resource "aws_iam_role_policy_attachment" "sfn" {
+  role       = aws_iam_role.sfn.name
+  policy_arn = aws_iam_policy.sfn.arn
 }
 
 locals {
@@ -217,7 +222,7 @@ resource "aws_sfn_state_machine" "ir" {
     enabled = true
   }
 
-  depends_on = [aws_iam_role_policy.sfn]
+  depends_on = [aws_iam_role_policy_attachment.sfn]
 }
 
 # --- EventBridge rules -------------------------------------------------------
@@ -237,10 +242,9 @@ resource "aws_iam_role" "events" {
   assume_role_policy = data.aws_iam_policy_document.events_assume.json
 }
 
-resource "aws_iam_role_policy" "events" {
-  name = "start-playbook"
-  role = aws_iam_role.events.id
-
+# Customer-managed (not inline) so Config iam-no-inline-policy-check passes.
+resource "aws_iam_policy" "events" {
+  name = "${local.name}-start-playbook"
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -249,6 +253,11 @@ resource "aws_iam_role_policy" "events" {
       Resource = aws_sfn_state_machine.ir.arn
     }]
   })
+}
+
+resource "aws_iam_role_policy_attachment" "events" {
+  role       = aws_iam_role.events.name
+  policy_arn = aws_iam_policy.events.arn
 }
 
 # 1. Anyone reading the honeytoken (except Macie's own scanner).

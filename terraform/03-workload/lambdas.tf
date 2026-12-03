@@ -87,10 +87,15 @@ data "aws_iam_policy_document" "ingest" {
   }
 }
 
-resource "aws_iam_role_policy" "ingest" {
-  name   = "ingest"
-  role   = aws_iam_role.ingest.id
+# Customer-managed (not inline) so Config iam-no-inline-policy-check passes.
+resource "aws_iam_policy" "ingest" {
+  name   = "${local.name}-ingest"
   policy = data.aws_iam_policy_document.ingest.json
+}
+
+resource "aws_iam_role_policy_attachment" "ingest" {
+  role       = aws_iam_role.ingest.name
+  policy_arn = aws_iam_policy.ingest.arn
 }
 
 resource "aws_lambda_function" "ingest" {
@@ -120,7 +125,7 @@ resource "aws_lambda_function" "ingest" {
     mode = "Active"
   }
 
-  depends_on = [aws_cloudwatch_log_group.lambda, aws_iam_role_policy.ingest]
+  depends_on = [aws_cloudwatch_log_group.lambda, aws_iam_role_policy_attachment.ingest]
 }
 
 # ============================================================================
@@ -187,10 +192,15 @@ data "aws_iam_policy_document" "deidentify" {
   }
 }
 
-resource "aws_iam_role_policy" "deidentify" {
-  name   = "deidentify"
-  role   = aws_iam_role.deidentify.id
+# Customer-managed (not inline) so Config iam-no-inline-policy-check passes.
+resource "aws_iam_policy" "deidentify" {
+  name   = "${local.name}-deidentify"
   policy = data.aws_iam_policy_document.deidentify.json
+}
+
+resource "aws_iam_role_policy_attachment" "deidentify" {
+  role       = aws_iam_role.deidentify.name
+  policy_arn = aws_iam_policy.deidentify.arn
 }
 
 resource "aws_lambda_function" "deidentify" {
@@ -223,7 +233,7 @@ resource "aws_lambda_function" "deidentify" {
     mode = "Active"
   }
 
-  depends_on = [aws_cloudwatch_log_group.lambda, aws_iam_role_policy.deidentify]
+  depends_on = [aws_cloudwatch_log_group.lambda, aws_iam_role_policy_attachment.deidentify]
 }
 
 resource "aws_lambda_permission" "s3_invoke_deidentify" {
@@ -324,10 +334,15 @@ data "aws_iam_policy_document" "ir" {
   }
 }
 
-resource "aws_iam_role_policy" "ir" {
-  name   = "ir-playbook"
-  role   = aws_iam_role.ir.id
+# Customer-managed (not inline) so Config iam-no-inline-policy-check passes.
+resource "aws_iam_policy" "ir" {
+  name   = "${local.name}-ir-playbook"
   policy = data.aws_iam_policy_document.ir.json
+}
+
+resource "aws_iam_role_policy_attachment" "ir" {
+  role       = aws_iam_role.ir.name
+  policy_arn = aws_iam_policy.ir.arn
 }
 
 locals {
@@ -368,5 +383,5 @@ resource "aws_lambda_function" "ir" {
     mode = "Active"
   }
 
-  depends_on = [aws_cloudwatch_log_group.lambda, aws_iam_role_policy.ir]
+  depends_on = [aws_cloudwatch_log_group.lambda, aws_iam_role_policy_attachment.ir]
 }

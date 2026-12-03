@@ -195,8 +195,13 @@ data "aws_iam_policy_document" "analyst" {
   }
 }
 
-resource "aws_iam_role_policy" "analyst" {
-  name   = "analyst"
-  role   = aws_iam_role.analyst.id
+# Customer-managed (not inline) so Config iam-no-inline-policy-check passes.
+resource "aws_iam_policy" "analyst" {
+  name   = "${local.name}-analyst"
   policy = data.aws_iam_policy_document.analyst.json
+}
+
+resource "aws_iam_role_policy_attachment" "analyst" {
+  role       = aws_iam_role.analyst.name
+  policy_arn = aws_iam_policy.analyst.arn
 }

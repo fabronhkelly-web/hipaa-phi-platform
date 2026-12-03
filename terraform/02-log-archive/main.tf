@@ -202,16 +202,17 @@ module "trail_bucket" {
 # Organization trail (management account)
 # ----------------------------------------------------------------------------
 resource "aws_cloudtrail" "org" {
-  #checkov:skip=CKV2_AWS_10:Logs are analysed from the WORM bucket; CloudWatch delivery is a POA&M item (cost)
   #checkov:skip=CKV_AWS_252:Per-file SNS notifications are not needed
   name                          = var.trail_name
   s3_bucket_name                = module.trail_bucket.id
   kms_key_id                    = aws_kms_key.trail.arn
+  cloud_watch_logs_group_arn    = "${aws_cloudwatch_log_group.org_trail.arn}:*"
+  cloud_watch_logs_role_arn     = aws_iam_role.org_trail_to_cwl.arn
   is_organization_trail         = true
   is_multi_region_trail         = true
   include_global_service_events = true
   enable_log_file_validation    = true
 
   # The bucket policy must exist before CloudTrail checks the bucket.
-  depends_on = [module.trail_bucket]
+  depends_on = [module.trail_bucket, aws_iam_role_policy.org_trail_to_cwl]
 }

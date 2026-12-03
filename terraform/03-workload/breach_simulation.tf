@@ -53,8 +53,13 @@ data "aws_iam_policy_document" "batch_export" {
   }
 }
 
-resource "aws_iam_role_policy" "batch_export" {
-  name   = "batch-export"
-  role   = aws_iam_role.batch_export.id
+# Customer-managed (not inline) so Config iam-no-inline-policy-check passes.
+resource "aws_iam_policy" "batch_export" {
+  name   = "${local.name}-batch-export"
   policy = data.aws_iam_policy_document.batch_export.json
+}
+
+resource "aws_iam_role_policy_attachment" "batch_export" {
+  role       = aws_iam_role.batch_export.name
+  policy_arn = aws_iam_policy.batch_export.arn
 }

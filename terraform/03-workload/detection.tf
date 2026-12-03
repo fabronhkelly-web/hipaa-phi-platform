@@ -108,11 +108,12 @@ resource "aws_config_conformance_pack" "hipaa" {
 # honeytoken read within minutes.
 resource "aws_cloudtrail" "phi_data" {
   #checkov:skip=CKV_AWS_67:Single-region on purpose - it only watches one regional bucket; the org trail is multi-region
-  #checkov:skip=CKV2_AWS_10:Detection runs through EventBridge, not CloudWatch Logs
   #checkov:skip=CKV_AWS_252:No SNS per-file notification needed
   name                          = local.data_trail_name
   s3_bucket_name                = module.data_trail_bucket.id
   kms_key_id                    = aws_kms_key.phi.arn
+  cloud_watch_logs_group_arn    = "${aws_cloudwatch_log_group.data_trail.arn}:*"
+  cloud_watch_logs_role_arn     = aws_iam_role.trail_to_cwl.arn
   is_multi_region_trail         = false
   include_global_service_events = false
   enable_log_file_validation    = true
@@ -136,5 +137,5 @@ resource "aws_cloudtrail" "phi_data" {
     }
   }
 
-  depends_on = [module.data_trail_bucket, aws_kms_key_policy.phi]
+  depends_on = [module.data_trail_bucket, aws_kms_key_policy.phi, aws_iam_role_policy_attachment.trail_to_cwl]
 }
