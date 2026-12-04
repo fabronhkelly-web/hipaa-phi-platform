@@ -58,11 +58,11 @@ Built and tested 2026-12-02/03. Account numbers, access keys, IP addresses and e
 | Metric | Result |
 |---|---|
 | Breach containment (honeytoken read -> attacker locked out) | **About 13 seconds**: detected in 7.6 s, playbook finished 5.3 s later ([timing](docs/evidence/18b-ir-timing.png)) |
-| HIPAA conformance pack compliance | **73.10%** -> <!-- AFTER --> **_after_%** (re-scored by Config the next morning) |
-| AWS FSBP (Security Hub, live findings) | **58%** on day 1, before the fixes -> <!-- FSBP --> **_after_%** |
+| HIPAA conformance pack compliance | **73.10% -> 90.62%** (46 -> 18 failing rule/resource pairs; re-scored by Config the next morning) |
+| AWS FSBP (Security Hub, live findings) | **58%** on day 1 (74 controls evaluated so far) -> **96%** after a full evaluation (344 of 359 controls passed) |
 | DR replication to us-west-2 | Test object arrived as `REPLICA`, re-encrypted with the DR key, within 60 s |
 | Macie findings in the de-identified bucket | **0** of 25 (all 25 in the raw bucket, as expected) |
-| Macie catching a "PHI in the wrong place" leak | **1 finding** on `LEAKED-raw-copy.json`, plus an email alert |
+| Macie catching a "PHI in the wrong place" leak | **1 finding** on `LEAKED-raw-copy.json` (the alert rule targets findings outside the raw bucket) |
 | Analyst access to raw PHI | **AccessDenied** (explicit deny on the raw bucket and PHI key) |
 | Unauthenticated API call | **HTTP 401** |
 | PHI in Lambda logs | **None**: counts and opaque IDs only |
@@ -99,9 +99,13 @@ The "before" score was **73.10%**: 46 failing rule/resource pairs across 16 rule
 | CloudTrail -> CloudWatch Logs for the data trail and the org trail | `cloud-trail-cloud-watch-logs-enabled` | [monitoring_extras.tf](terraform/03-workload/monitoring_extras.tf), [cloudwatch.tf](terraform/02-log-archive/cloudwatch.tf) |
 | Cross-region replication of 6 of 7 buckets to us-west-2 (own CMK, hardened replica buckets) | `s3-bucket-replication-enabled`; HIPAA 164.308(a)(7) contingency plan | [dr.tf](terraform/03-workload/dr.tf) |
 | 9 inline role policies converted to customer-managed policies (same permissions) | `iam-no-inline-policy-check` | analytics, lambdas, incident_response, breach_simulation, dr, monitoring_extras |
-| Amazon Inspector (Lambda + Lambda code scanning), SSM public-document sharing blocked | Security Hub Inspector.1-4, SSM.7 | [monitoring_extras.tf](terraform/03-workload/monitoring_extras.tf) |
+| Amazon Inspector (Lambda + Lambda code scanning), SSM public-document sharing blocked | Security Hub Inspector.1-4, SSM.7 (both now pass) | [monitoring_extras.tf](terraform/03-workload/monitoring_extras.tf) |
 
 After converting the policies, a regression test confirmed nothing broke: the analyst could still query (25 records), was still denied raw PHI, and a new upload went through ingest and de-identification (26 records) ([evidence](docs/evidence/27-regression-after-managed-policies.png)).
+
+**Result: 73.10% -> 90.62%.** One fix didn't count: the 6 buckets were re-evaluated *after* their EventBridge notifications were turned on and still failed, so `s3-event-notifications-enabled` only accepts SNS, SQS or Lambda targets. That accounts for the gap between my ~93% estimate and the measured score (POA&M P-19).
+
+The remaining 18 pairs: Object Lock on data buckets (6), event notifications (6), KMS on the Config and access-log buckets (2), access-log bucket logging (1), forensics replication (1), the deliberately over-privileged breach-demo role (`iam-policy-no-statements-with-full-access`, 1) and S3 data events on all buckets (1).
 
 What still fails, and why, is in the [POA&M](docs/poam.md): Object Lock on data buckets (it would force bucket replacement and block teardown), replication of the Object Lock forensics bucket, the access-log bucket (S3 server access logs need an SSE-S3 target, which conflicts with `s3-default-encryption-kms`), and S3 data events on every bucket (a log-the-logs loop).
 
@@ -147,7 +151,8 @@ What still fails, and why, is in the [POA&M](docs/poam.md): Object Lock on data 
 | 24 | [FSBP score from live findings](docs/evidence/24-security-hub-fsbp.png) |
 | 25 / 26 | [Upgrades enabled](docs/evidence/25-upgrades-enabled.png) / [DR replica in us-west-2](docs/evidence/26-dr-replication.png) |
 | 27 | [Regression test after the policy change](docs/evidence/27-regression-after-managed-policies.png) |
-<!-- EVIDENCE: add 23 (HIPAA after) -->
+| 23 | [HIPAA score after: 90.62%](docs/evidence/23-hipaa-score-after.png) |
+| 24b | [FSBP final: 96%](docs/evidence/24b-security-hub-fsbp-final.png) |
 
 ## Repository layout
 
