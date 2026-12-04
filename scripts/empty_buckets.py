@@ -23,17 +23,28 @@ STACKS = {
 }
 
 
+def object_lock_enabled(s3, bucket):
+    """BypassGovernanceRetention is rejected (InvalidArgument) on buckets without Object Lock."""
+    try:
+        cfg = s3.get_object_lock_configuration(Bucket=bucket)
+        return cfg.get("ObjectLockConfiguration", {}).get("ObjectLockEnabled") == "Enabled"
+    except ClientError as err:
+        if err.response["Error"]["Code"] in ("ObjectLockConfigurationNotFoundError", "NoSuchBucket"):
+            return False
+        raise
+
+
 def empty(s3, bucket):
     paginator = s3.get_paginator("list_object_versions")
     deleted = 0
     try:
+        extra = {"BypassGovernanceRetention": True} if object_lock_enabled(s3, bucket) else {}
         for page in paginator.paginate(Bucket=bucket):
             items = [{"Key": v["Key"], "VersionId": v["VersionId"]}
                      for v in page.get("Versions", []) + page.get("DeleteMarkers", [])]
             for i in range(0, len(items), 1000):
                 batch = items[i:i + 1000]
-                resp = s3.delete_objects(Bucket=bucket, Delete={"Objects": batch, "Quiet": True},
-                                         BypassGovernanceRetention=True)
+                resp = s3.delete_objects(Bucket=bucket, Delete={"Objects": batch, "Quiet": True}, **extra)
                 for err in resp.get("Errors", []):
                     print(f"    could not delete {err['Key']}: {err['Code']}")
                 deleted += len(batch) - len(resp.get("Errors", []))

@@ -123,6 +123,7 @@ What still fails, and why, is in the [POA&M](docs/poam.md): Object Lock on data 
 | HIPAA score didn't move after the fixes | Config only re-scores on its own schedule; `start-config-rules-evaluation` hit `LimitExceededException` (a few on-demand runs at a time) and `ValidationException` (periodic-only rules can't be triggered) | Triggered rules one at a time with a pause, confirmed fresh results by `ResultRecordedTime`, and took the final score the next morning |
 | Test file "does not exist" for `aws s3 cp /tmp/...` | Git Bash's `/tmp` isn't the Windows path `aws.exe` sees (and `MSYS_NO_PATHCONV=1` stops translation) | Used a relative path inside the (git-ignored) project folder |
 | Checkov flagged the first DR buckets | A `for_each` over raw bucket resources hid the related settings from Checkov's graph | Rebuilt the replicas with the project's own `secure-bucket` module; `moved` blocks kept the existing buckets |
+| `empty_buckets.py` failed at teardown with `InvalidArgument` | It sent `BypassGovernanceRetention` to every bucket, and S3 rejects that header on buckets without Object Lock | Check each bucket's Object Lock configuration and send the bypass only to the Object Lock buckets (forensics, log archive) |
 
 ## Evidence
 
